@@ -1,0 +1,17 @@
+fastapi
+uvicorn[standard]
+
+torch
+torchvision
+timm
+transformers
+
+chromadb
+
+pillow
+opencv-python
+numpy
+
+requests
+
+python-multipart

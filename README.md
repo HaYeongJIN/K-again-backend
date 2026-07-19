@@ -107,7 +107,7 @@ Tourism_VectorDB/   # ChromaDB Persistent Database
 
 ## Backend
 
-- Python 3.11
+- Python 3.11.9
 - FastAPI
 - Uvicorn
 

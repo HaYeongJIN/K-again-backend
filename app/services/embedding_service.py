@@ -26,7 +26,7 @@ def create_embedding(image: Image.Image) -> list[float]:
     with torch.no_grad():
         outputs = model(**inputs)
 
-    # CLS Token
+    # CLS Token based embedding
     embedding = outputs.last_hidden_state[:, 0]
 
     # L2 Normalize

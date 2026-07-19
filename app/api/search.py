@@ -19,5 +19,6 @@ async def search_image(file: UploadFile = File(...)):
     results = recommend(image)
 
     return {
+        
         "results": results
     }

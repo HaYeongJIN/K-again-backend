@@ -1,3 +1,4 @@
+import os
 import torch
 import torch.nn.functional as F
 from PIL import Image
@@ -7,6 +8,7 @@ MODEL_NAME = "facebook/dinov3-vitl16-pretrain-lvd1689m"
 
 _processor = None
 _model = None
+
 
 def create_embedding(image: Image.Image) -> list[float]:
     """
@@ -35,16 +37,25 @@ def create_embedding(image: Image.Image) -> list[float]:
     # list 변환
     return embedding.squeeze(0).cpu().tolist()
 
+
 def initialize_embedding_model():
     global _processor, _model
 
+    hf_token = os.getenv("HF_TOKEN")
+
     if _processor is None:
         print("Loading DINOv3 Large Processor...")
-        _processor = AutoImageProcessor.from_pretrained(MODEL_NAME)
+        _processor = AutoImageProcessor.from_pretrained(
+            MODEL_NAME,
+            token=hf_token
+        )
 
     if _model is None:
         print("Loading DINOv3 Large Model...")
-        _model = AutoModel.from_pretrained(MODEL_NAME)
+        _model = AutoModel.from_pretrained(
+            MODEL_NAME,
+            token=hf_token
+        )
         _model.eval()
 
     print("DINOv3 Large Ready")

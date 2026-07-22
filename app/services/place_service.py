@@ -1,4 +1,5 @@
 import requests
+import re
 from fastapi import HTTPException
 from requests.exceptions import RequestException
 
@@ -12,6 +13,15 @@ from app.models.place_response import (
     PlaceResponse,
 )
 
+def extract_homepage(text: str | None) -> str:
+    if not text:
+        return ""
+
+    match = re.search(r'https?://[^\s"<]+', text)
+    if match:
+        return match.group(0)
+
+    return re.sub(r"<[^>]+>", "", text).strip()
 
 def fetch_place_detail(content_id: str) -> PlaceDetail:
     params = {
@@ -81,7 +91,7 @@ def fetch_place_detail(content_id: str) -> PlaceDetail:
 
         tel=item.get("tel", ""),
 
-        homepage=item.get("homepage", ""),
+        homepage=extract_homepage(item.get("homepage")),
     )
 
 

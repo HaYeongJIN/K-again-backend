@@ -1,4 +1,14 @@
+from io import BytesIO
+
+from fastapi import APIRouter, File, UploadFile
+from PIL import Image
+
 from app.models.search_response import SearchResponse
+from app.services.place_service import fetch_place_detail
+from app.services.recommendation_service import recommend
+
+router = APIRouter()
+
 
 @router.post(
     "/search",

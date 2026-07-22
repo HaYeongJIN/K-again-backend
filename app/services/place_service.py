@@ -13,7 +13,7 @@ from app.models.place_response import (
 )
 
 
-def get_place_detail(content_id: str):
+def fetch_place_detail(content_id: str) -> PlaceDetail:
     params = {
         "serviceKey": TOUR_API_KEY,
         "MobileOS": "ETC",
@@ -24,7 +24,6 @@ def get_place_detail(content_id: str):
         "pageNo": 1,
     }
 
-    # TourAPI 호출
     try:
         response = requests.get(
             f"{TOUR_API_BASE_URL}/detailCommon2",
@@ -35,7 +34,6 @@ def get_place_detail(content_id: str):
 
     except RequestException as e:
         print(f"TourAPI Request Error: {e}")
-
         raise HTTPException(
             status_code=503,
             detail="TourAPI 서버에 연결할 수 없습니다."
@@ -43,9 +41,7 @@ def get_place_detail(content_id: str):
 
     data = response.json()
 
-    # 응답 헤더 확인
     header = data.get("response", {}).get("header", {})
-
     result_code = header.get("resultCode")
     result_msg = header.get("resultMsg", "알 수 없는 오류")
 
@@ -55,7 +51,6 @@ def get_place_detail(content_id: str):
             detail=result_msg
         )
 
-    # 관광지 데이터 확인
     body = data.get("response", {}).get("body", {})
     items = body.get("items", {}).get("item")
 
@@ -65,23 +60,35 @@ def get_place_detail(content_id: str):
             detail=f"contentId '{content_id}'에 해당하는 관광지를 찾을 수 없습니다."
         )
 
-    # item이 리스트인지 단일 객체인지 확인
-    if isinstance(items, list):
-        item = items[0]
-    else:
-        item = items
+    item = items[0] if isinstance(items, list) else items
 
-    # 응답 생성
+    return PlaceDetail(
+        contentId=item.get("contentid", ""),
+        contentTypeId=item.get("contenttypeid"),
+
+        title=item.get("title", ""),
+
+        addr1=item.get("addr1", ""),
+        addr2=item.get("addr2", ""),
+
+        firstImage=item.get("firstimage", ""),
+        firstImage2=item.get("firstimage2", ""),
+
+        mapX=item.get("mapx", ""),
+        mapY=item.get("mapy", ""),
+
+        overview=item.get("overview", ""),
+
+        tel=item.get("tel", ""),
+
+        homepage=item.get("homepage", ""),
+    )
+
+
+def get_place_detail(content_id: str):
+    place = fetch_place_detail(content_id)
+
     return PlaceResponse(
         success=True,
-        place=PlaceDetail(
-            content_id=item.get("contentid"),
-            title=item.get("title"),
-            overview=item.get("overview"),
-            address=item.get("addr1"),
-            image=item.get("firstimage"),
-            homepage=item.get("homepage"),
-            latitude=float(item["mapy"]) if item.get("mapy") else None,
-            longitude=float(item["mapx"]) if item.get("mapx") else None,
-        )
+        place=place
     )

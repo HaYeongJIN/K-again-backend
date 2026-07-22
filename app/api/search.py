@@ -1,14 +1,9 @@
-from io import BytesIO
+from app.models.search_response import SearchResponse
 
-from fastapi import APIRouter, UploadFile, File
-from PIL import Image
-
-from app.services.recommendation_service import recommend
-
-router = APIRouter()
-
-
-@router.post("/search")
+@router.post(
+    "/search",
+    response_model=SearchResponse
+)
 async def search_image(file: UploadFile = File(...)):
     image_bytes = await file.read()
 
@@ -18,7 +13,19 @@ async def search_image(file: UploadFile = File(...)):
 
     results = recommend(image)
 
-    return {
-        
-        "results": results
-    }
+    for result in results:
+        place = fetch_place_detail(result.content_id)
+
+        result.title = place.title
+        result.address = place.address
+        result.overview = place.overview
+        result.image = place.image
+        result.homepage = place.homepage
+        result.latitude = place.latitude
+        result.longitude = place.longitude
+
+    return SearchResponse(
+        success=True,
+        count=len(results),
+        results=results
+    )

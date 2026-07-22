@@ -8,6 +8,12 @@ class SearchResult(BaseModel):
     address: str
     distance: float
 
+    overview: str | None = None
+    image: str | None = None
+    homepage: str | None = None
+    latitude: float | None = None
+    longitude: float | None = None
+
 
 class SearchResponse(BaseModel):
     success: bool

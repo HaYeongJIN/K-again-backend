@@ -6,6 +6,3 @@ __pycache__/
 
 .idea/
 .vscode/
-
-# ChromaDB
-Tourism_VectorDB/chroma.sqlite3

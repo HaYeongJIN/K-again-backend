@@ -41,7 +41,9 @@ def fetch_place_detail(content_id: str) -> PlaceDetail:
             timeout=10
         )
         response.raise_for_status()
-
+        print("Request URL:", response.request.url)
+        print("Status Code:", response.status_code)
+        
     except RequestException as e:
         print(f"TourAPI Request Error: {e}")
         raise HTTPException(
@@ -84,8 +86,8 @@ def fetch_place_detail(content_id: str) -> PlaceDetail:
         firstImage=item.get("firstimage", ""),
         firstImage2=item.get("firstimage2", ""),
 
-        mapX=item.get("mapx", ""),
-        mapY=item.get("mapy", ""),
+        mapX=float(item["mapx"]) if item.get("mapx") else None,
+        mapY=float(item["mapy"]) if item.get("mapy") else None,
 
         overview=item.get("overview", ""),
 

@@ -17,8 +17,8 @@ class PlaceDetail(BaseModel):
     firstImage: str = ""
     firstImage2: str = ""
 
-    mapX: str = ""
-    mapY: str = ""
+    mapX: float | None
+    mapY: float | None
 
     overview: str = ""
 

@@ -18,4 +18,4 @@ class SearchResult(BaseModel):
 class SearchResponse(BaseModel):
     success: bool
     count: int
-    results: list[SearchResult]
+    results: list[SearchResult] 

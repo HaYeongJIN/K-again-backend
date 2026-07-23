@@ -27,12 +27,12 @@ async def search_image(file: UploadFile = File(...)):
         place = fetch_place_detail(result.content_id)
 
         result.title = place.title
-        result.address = place.address
+        result.address = f"{place.addr1} {place.addr2}".strip()
         result.overview = place.overview
-        result.image = place.image
+        result.image = place.firstImage or place.firstImage2
         result.homepage = place.homepage
-        result.latitude = place.latitude
-        result.longitude = place.longitude
+        result.latitude = float(place.mapY) if place.mapY else None
+        result.longitude = float(place.mapX) if place.mapX else None
 
     return SearchResponse(
         success=True,

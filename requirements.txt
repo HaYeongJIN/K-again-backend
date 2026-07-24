@@ -15,3 +15,7 @@ numpy
 requests
 
 python-multipart
+
+sqlalchemy
+alembic
+python-jose[cryptography]

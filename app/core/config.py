@@ -12,5 +12,18 @@ TOP_K = 5
 
 load_dotenv()
 
+# Tour API
 TOUR_API_KEY = os.getenv("TOUR_API_KEY")
 TOUR_API_BASE_URL = os.getenv("TOUR_API_BASE_URL")
+
+# JWT
+SECRET_KEY = os.getenv("SECRET_KEY")
+ALGORITHM = os.getenv("ALGORITHM")
+ACCESS_TOKEN_EXPIRE_MINUTES = int(
+    os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", 60)
+)
+
+# Naver OAuth
+NAVER_CLIENT_ID = os.getenv("NAVER_CLIENT_ID")
+NAVER_CLIENT_SECRET = os.getenv("NAVER_CLIENT_SECRET")
+NAVER_REDIRECT_URI = os.getenv("NAVER_REDIRECT_URI")    

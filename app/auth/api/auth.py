@@ -1,4 +1,9 @@
+import os
+import secrets
+from urllib.parse import urlencode
+
 from fastapi import APIRouter, Depends
+from fastapi.responses import RedirectResponse
 from sqlalchemy.orm import Session
 
 from app.auth.core.user_db import get_db
@@ -10,6 +15,25 @@ router = APIRouter(
     prefix="/auth",
     tags=["Authentication"],
 )
+
+
+@router.get("/naver/login")
+async def naver_login():
+    state = secrets.token_urlsafe(16)
+
+    params = {
+        "response_type": "code",
+        "client_id": os.getenv("NAVER_CLIENT_ID"),
+        "redirect_uri": os.getenv("NAVER_REDIRECT_URI"),
+        "state": state,
+    }
+
+    login_url = (
+        "https://nid.naver.com/oauth2.0/authorize?"
+        + urlencode(params)
+    )
+
+    return RedirectResponse(login_url)
 
 
 @router.post(

@@ -20,7 +20,26 @@ async def login(
     request: LoginRequest,
     db: Session = Depends(get_db),
 ):
+    auth_service = AuthService(db)
+
     return await auth_service.login(
         request.code,
         request.state,
+    )
+
+
+@router.get(
+    "/naver/callback",
+    response_model=LoginResponse,
+)
+async def naver_callback(
+    code: str,
+    state: str,
+    db: Session = Depends(get_db),
+):
+    auth_service = AuthService(db)
+
+    return await auth_service.login(
+        code,
+        state,
     )

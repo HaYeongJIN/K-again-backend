@@ -7,11 +7,19 @@ class UserRepository:
     def __init__(self, db: Session):
         self.db = db
 
-    def find_by_naver_id(self, naver_id: str) -> User | None:
-        """네이버 ID로 사용자 조회"""
+    def find_by_provider_and_social_id(
+        self,
+        provider: str,
+        social_id: str,
+    ) -> User | None:
+        """Provider와 Social ID로 사용자 조회"""
+
         return (
             self.db.query(User)
-            .filter(User.naver_id == naver_id)
+            .filter(
+                User.provider == provider,
+                User.social_id == social_id,
+            )
             .first()
         )
 
@@ -25,14 +33,18 @@ class UserRepository:
 
     def create_user(
         self,
-        naver_id: str,
+        provider: str,
+        social_id: str,
+        email: str | None,
         nickname: str,
         profile_image: str | None,
     ) -> User:
         """새 사용자 생성"""
 
         user = User(
-            naver_id=naver_id,
+            provider=provider,
+            social_id=social_id,
+            email=email,
             nickname=nickname,
             profile_image=profile_image,
         )

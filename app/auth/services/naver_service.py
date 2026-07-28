@@ -32,9 +32,10 @@ class NaverService:
         profile = data["response"]
 
         return NaverUser(
-            naver_id=profile["id"],
-            nickname=profile["nickname"],
-            profile_image=profile.get("profile_image"),
+            naver_id=response["id"],
+            email=response.get("email"),
+            nickname=response["nickname"],
+            profile_image=response.get("profile_image"),
         )
 
     async def get_access_token(

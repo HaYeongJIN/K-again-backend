@@ -19,3 +19,7 @@ python-multipart
 sqlalchemy
 alembic
 python-jose[cryptography]
+
+httpx
+pydantic
+google-auth

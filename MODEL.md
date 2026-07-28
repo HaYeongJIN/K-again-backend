@@ -1,216 +1,201 @@
-# Database
+# AI 모델
 
 ## 개요
 
-K-Again Backend는 이미지 기반 유사도 검색을 위해 **ChromaDB**를 Vector Database로 사용합니다.
+K-again Backend는 사용자가 업로드한 이미지와 유사한 관광지를 추천하기 위해 Facebook Research의 **DINOv3(Self-Supervised Vision Transformer)** 모델을 사용합니다.
 
-관광지 이미지를 DINOv3 모델을 통해 임베딩한 후 ChromaDB에 저장하며,
-사용자가 업로드한 이미지와 가장 유사한 관광지를 빠르게 검색합니다.
-
----
-
-# Database 구성
-
-현재 프로젝트는 Persistent 방식의 ChromaDB를 사용합니다.
-
-```
-Tourism_VectorDB/
-```
-
-서버를 재시작하더라도 데이터는 유지됩니다.
+DINOv3는 이미지의 시각적 특징을 고차원 벡터(Embedding)로 변환하며, 생성된 벡터는 ChromaDB에 저장된 관광지 이미지 임베딩과 비교되어 가장 유사한 관광지를 검색합니다.
 
 ---
 
-# Database 구조
+# 전체 동작 과정
 
 ```text
-Tourism_VectorDB
-│
-├── chroma.sqlite3
-├── ...
-└── Collection
-     └── tourism_images
-```
+사용자 이미지
 
-Backend는 서버 시작 시 ChromaDB에 연결하고,
-기존 Collection을 재사용합니다.
+      │
 
----
+      ▼
 
-# Collection
+전처리
 
-현재 사용 중인 Collection
+      │
 
-```
-tourism_images
-```
-
-Collection에는 관광지별 임베딩 벡터와 메타데이터가 저장됩니다.
-
----
-
-# 저장 데이터
-
-각 관광지는 다음 정보를 포함합니다.
-
-| 항목 | 설명 |
-|------|------|
-| ID | 관광지(Content ID) |
-| Embedding | DINOv3 임베딩 벡터 |
-| Metadata | 관광지 정보 |
-| Document | 검색에 필요한 문자열 정보 |
-
----
-
-# Metadata
-
-현재 메타데이터에는 TourAPI에서 제공하는 주요 정보가 저장됩니다.
-
-예시
-
-```text
-contentId
-title
-addr1
-addr2
-contentTypeId
-firstImage
-firstImage2
-mapX
-mapY
-```
-
-필요에 따라 추가 정보를 저장할 수 있도록 설계되어 있습니다.
-
----
-
-# 데이터 구축 과정
-
-벡터 데이터베이스는 다음 과정을 통해 생성됩니다.
-
-```text
-TourAPI(detailCommon2)
-
-↓
-
-관광지 메타데이터 수집
-
-↓
-
-대표 이미지 URL 확보
-
-↓
-
-이미지 다운로드
-
-↓
-
-DINOv3 임베딩 생성
-
-↓
-
-ChromaDB 저장
-```
-
----
-
-# 검색 과정
-
-사용자가 이미지를 업로드하면 동일한 방식으로 임베딩을 생성합니다.
-
-```text
-Upload Image
-
-↓
+      ▼
 
 DINOv3
 
-↓
+      │
 
-Embedding 생성
+      ▼
 
-↓
+이미지 임베딩 생성
 
-ChromaDB Query
+      │
 
-↓
+      ▼
 
-Top-K 검색
+ChromaDB 유사도 검색
 
-↓
+      │
+
+      ▼
+
+유사 관광지 선택
+
+      │
+
+      ▼
+
+TourAPI 상세 조회
+
+      │
+
+      ▼
 
 추천 결과 반환
 ```
 
 ---
 
-# Similarity Search
+# DINOv3
 
-검색은 벡터 간 유사도를 기반으로 수행됩니다.
+DINOv3는 Self-Supervised Learning 기반의 Vision Transformer(ViT) 모델입니다.
+
+사전에 대규모 이미지 데이터셋으로 학습되어 별도의 추가 학습 없이도 다양한 이미지의 특징을 효과적으로 추출할 수 있습니다.
+
+본 프로젝트에서는 이미지 분류가 아닌 **특징 벡터 추출(Feature Extraction)** 용도로 사용합니다.
+
+---
+
+# 이미지 임베딩 생성
+
+입력된 이미지는 다음 과정을 거쳐 임베딩으로 변환됩니다.
 
 ```text
-Query Embedding
+원본 이미지
 
-↓
+      │
 
-Vector Distance
+      ▼
 
-↓
+Resize
 
-Top-K Selection
+      │
 
-↓
+      ▼
 
-Search Result
+Normalize
+
+      │
+
+      ▼
+
+Tensor 변환
+
+      │
+
+      ▼
+
+DINOv3
+
+      │
+
+      ▼
+
+1024차원 임베딩 벡터
 ```
 
-검색 개수는 Backend 설정(`TOP_K`)에 따라 결정됩니다.
+생성된 임베딩은 이미지의 시각적 특징을 표현하며, 유사도 검색의 기준으로 사용됩니다.
 
 ---
 
-# ChromaDB 초기화
+# 관광지 데이터 구축
 
-서버 시작 시 ChromaDB를 초기화합니다.
+관광지 데이터는 한국관광공사 TourAPI를 통해 수집합니다.
+
+각 관광지의 대표 이미지와 추가 이미지를 다운로드한 후, DINOv3를 이용하여 각각의 이미지 임베딩을 생성합니다.
+
+생성된 임베딩과 메타데이터는 ChromaDB에 저장됩니다.
 
 ```text
-Server Start
+TourAPI
 
-↓
+      │
 
-PersistentClient 생성
+      ▼
 
-↓
+관광지 이미지 수집
 
-Collection 연결
+      │
 
-↓
+      ▼
 
-Ready
+DINOv3 임베딩 생성
+
+      │
+
+      ▼
+
+ChromaDB 저장
 ```
 
-Collection이 존재하지 않는 경우 생성하며,
-존재하는 경우 기존 데이터를 그대로 사용합니다.
+---
+
+# 유사도 검색
+
+검색 과정은 다음과 같습니다.
+
+1. 사용자가 이미지를 업로드합니다.
+2. DINOv3가 이미지 임베딩을 생성합니다.
+3. ChromaDB에서 가장 유사한 벡터를 검색합니다.
+4. 검색 결과의 contentId를 추출합니다.
+5. TourAPI를 통해 관광지 상세 정보를 조회합니다.
+6. 추천 결과를 사용자에게 반환합니다.
 
 ---
 
-# 데이터 관리
+# 모델의 장점
 
-현재 데이터는 Persistent Storage에 저장됩니다.
-
-장점
-
-- 서버 재시작 후에도 유지
-- 빠른 검색 속도
-- 별도 데이터베이스 서버 불필요
+- 별도의 추가 학습 없이 다양한 이미지 특징 추출 가능
+- 관광지 사진의 형태와 분위기를 효과적으로 표현
+- 빠른 임베딩 생성
+- 벡터 검색과 높은 호환성
+- 대규모 이미지 검색에 적합
 
 ---
 
-# 향후 개선 계획
+# 현재 한계
 
-향후에는 다음 기능을 추가할 예정입니다.
+현재 검색은 이미지의 시각적 특징만을 기반으로 수행됩니다.
 
-- 텍스트 임베딩 Collection 추가
-- Image + Text Ensemble 검색
-- 메타데이터 확장
-- 데이터 자동 갱신
-- 벡터 인덱스 최적화
+따라서 다음과 같은 정보는 직접적으로 반영되지 않습니다.
+
+- 관광지 설명
+- 사용자 선호도
+- 계절 및 시간 정보
+- 인기 순위
+
+이러한 정보는 TourAPI의 메타데이터와 함께 활용하여 보완할 수 있습니다.
+
+---
+
+# 향후 개선 방향
+
+## 검색 품질 향상
+
+- 동일 관광지 이미지 결과 통합
+- 검색 결과 재정렬(Re-ranking)
+- 메타데이터 기반 필터링
+
+## 검색 성능 개선
+
+- ChromaDB 검색 최적화
+- Batch 처리 개선
+- 캐싱 적용
+
+## 기능 확장
+
+- 이미지 + 텍스트 기반 멀티모달 검색
+- 사용자 선호도 기반 추천
+- Google 로그인 기반 개인화 추천

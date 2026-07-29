@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+</head>
+<body>
+  <div id="g_id_onload"
+       data-client_id="810421236838-q07n49sri6tk1hrfek0luu6jsmi47r7o.apps.googleusercontent.com"
+       data-callback="handleCredentialResponse">
+  </div>
+
+  <div class="g_id_signin"></div>
+
+  <script>
+    async function handleCredentialResponse(response) {
+    console.log("Google token:", response.credential);
+
+    const res = await fetch("http://20.39.192.111/auth/google/login", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+            id_token: response.credential
+        })
+    });
+
+    console.log("status =", res.status);
+
+    const text = await res.text();
+    console.log("body =", text);
+}
+  </script>
+</body>
+</html>

@@ -11,7 +11,8 @@ class AuthService:
     def __init__(self, db: Session):
         self.user_repository = UserRepository(db)
         self.naver_service = NaverService()
-
+        self.google_service = GoogleService()
+        
     async def login_naver(
         self,
         code: str,

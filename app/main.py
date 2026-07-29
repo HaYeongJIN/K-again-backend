@@ -1,4 +1,5 @@
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 
 from app.core.startup import startup
 from app.api.search import router as search_router
@@ -10,18 +11,28 @@ app = FastAPI(
     version="1.0.0"
 )
 
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[
+        "http://localhost",
+        "http://localhost:5500",
+        "http://127.0.0.1:5500",
+    ],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
 @app.on_event("startup")
 def on_startup():
     startup()
 
 app.include_router(search_router)
+app.include_router(place_router)
+app.include_router(auth_router)
 
 @app.get("/")
 def root():
     return {
         "message": "Backend AI Server Running"
     }
-
-app.include_router(place_router)
-
-app.include_router(auth_router)

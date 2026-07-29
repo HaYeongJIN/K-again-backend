@@ -1,201 +1,221 @@
-# AI 모델
+# AI Model Documentation
 
-## 개요
+## Overview
 
-K-again Backend는 사용자가 업로드한 이미지와 유사한 관광지를 추천하기 위해 Facebook Research의 **DINOv3(Self-Supervised Vision Transformer)** 모델을 사용합니다.
+K-Again Backend는 이미지 기반 관광지 추천을 위해 DINOv3 기반 이미지 임베딩 모델과 ChromaDB 벡터 검색을 사용합니다.
 
-DINOv3는 이미지의 시각적 특징을 고차원 벡터(Embedding)로 변환하며, 생성된 벡터는 ChromaDB에 저장된 관광지 이미지 임베딩과 비교되어 가장 유사한 관광지를 검색합니다.
+사용자가 업로드한 이미지를 임베딩 벡터로 변환한 후, ChromaDB에서 가장 유사한 관광지 이미지를 검색하여 추천 결과를 제공합니다.
 
 ---
 
-# 전체 동작 과정
+# Recommendation Pipeline
 
 ```text
-사용자 이미지
-
+Image Upload
       │
-
       ▼
-
-전처리
-
+Preprocessing
       │
-
       ▼
-
 DINOv3
-
       │
-
-      ▼
-
-이미지 임베딩 생성
-
+Image Embedding
       │
-
       ▼
-
-ChromaDB 유사도 검색
-
+ChromaDB
       │
-
-      ▼
-
-유사 관광지 선택
-
+Similarity Search
       │
-
-      ▼
-
-TourAPI 상세 조회
-
+Top-K Results
       │
-
       ▼
-
-추천 결과 반환
+TourAPI
+      │
+Recommendation Response
 ```
 
 ---
 
 # DINOv3
 
-DINOv3는 Self-Supervised Learning 기반의 Vision Transformer(ViT) 모델입니다.
+## Overview
 
-사전에 대규모 이미지 데이터셋으로 학습되어 별도의 추가 학습 없이도 다양한 이미지의 특징을 효과적으로 추출할 수 있습니다.
+DINOv3(Self-Distillation with No Labels v3)는 Meta AI에서 개발한 Self-Supervised Vision Transformer 기반 이미지 표현 학습 모델입니다.
 
-본 프로젝트에서는 이미지 분류가 아닌 **특징 벡터 추출(Feature Extraction)** 용도로 사용합니다.
+라벨 없이 이미지의 특징을 학습하며, 다양한 이미지 검색 및 분류 작업에서 높은 성능을 제공합니다.
+
+K-Again에서는 관광지 이미지의 특징 벡터를 생성하는 데 사용합니다.
 
 ---
 
-# 이미지 임베딩 생성
+## Input
 
-입력된 이미지는 다음 과정을 거쳐 임베딩으로 변환됩니다.
+이미지 파일
+
+```
+JPG
+PNG
+JPEG
+```
+
+---
+
+## Output
+
+Image Embedding
+
+```
+float[]
+```
+
+임베딩 벡터는 ChromaDB에 저장되며 이미지 유사도 검색에 사용됩니다.
+
+---
+
+# Image Preprocessing
+
+검색 전 입력 이미지는 다음과 같은 전처리를 수행합니다.
+
+- Resize
+- Normalize
+- Tensor 변환
+
+전처리 후 DINOv3 모델에 입력됩니다.
+
+---
+
+# Embedding Generation
 
 ```text
-원본 이미지
+Image
 
-      │
-
-      ▼
+↓
 
 Resize
 
-      │
-
-      ▼
+↓
 
 Normalize
 
-      │
-
-      ▼
-
-Tensor 변환
-
-      │
-
-      ▼
+↓
 
 DINOv3
 
-      │
+↓
 
-      ▼
-
-1024차원 임베딩 벡터
+Embedding Vector
 ```
-
-생성된 임베딩은 이미지의 시각적 특징을 표현하며, 유사도 검색의 기준으로 사용됩니다.
 
 ---
 
-# 관광지 데이터 구축
+# Similarity Search
 
-관광지 데이터는 한국관광공사 TourAPI를 통해 수집합니다.
+생성된 임베딩 벡터를 ChromaDB에 저장된 관광지 임베딩과 비교하여 가장 유사한 관광지를 검색합니다.
 
-각 관광지의 대표 이미지와 추가 이미지를 다운로드한 후, DINOv3를 이용하여 각각의 이미지 임베딩을 생성합니다.
-
-생성된 임베딩과 메타데이터는 ChromaDB에 저장됩니다.
+검색 과정
 
 ```text
-TourAPI
+Embedding
 
-      │
+↓
 
-      ▼
+ChromaDB
 
-관광지 이미지 수집
+↓
 
-      │
+Vector Similarity
 
-      ▼
+↓
 
-DINOv3 임베딩 생성
-
-      │
-
-      ▼
-
-ChromaDB 저장
+Top-K Results
 ```
 
 ---
 
-# 유사도 검색
+# Recommendation Flow
 
-검색 과정은 다음과 같습니다.
+```text
+User
 
-1. 사용자가 이미지를 업로드합니다.
-2. DINOv3가 이미지 임베딩을 생성합니다.
-3. ChromaDB에서 가장 유사한 벡터를 검색합니다.
-4. 검색 결과의 contentId를 추출합니다.
-5. TourAPI를 통해 관광지 상세 정보를 조회합니다.
-6. 추천 결과를 사용자에게 반환합니다.
+↓
 
----
+Image Upload
 
-# 모델의 장점
+↓
 
-- 별도의 추가 학습 없이 다양한 이미지 특징 추출 가능
-- 관광지 사진의 형태와 분위기를 효과적으로 표현
-- 빠른 임베딩 생성
-- 벡터 검색과 높은 호환성
-- 대규모 이미지 검색에 적합
+Embedding Generation
 
----
+↓
 
-# 현재 한계
+Similarity Search
 
-현재 검색은 이미지의 시각적 특징만을 기반으로 수행됩니다.
+↓
 
-따라서 다음과 같은 정보는 직접적으로 반영되지 않습니다.
+TourAPI
 
-- 관광지 설명
-- 사용자 선호도
-- 계절 및 시간 정보
-- 인기 순위
+↓
 
-이러한 정보는 TourAPI의 메타데이터와 함께 활용하여 보완할 수 있습니다.
+Recommendation Response
+```
 
 ---
 
-# 향후 개선 방향
+# TourAPI Integration
 
-## 검색 품질 향상
+ChromaDB 검색 결과는 관광지 ID(contentId)만 포함합니다.
 
-- 동일 관광지 이미지 결과 통합
-- 검색 결과 재정렬(Re-ranking)
-- 메타데이터 기반 필터링
+추천 결과를 사용자에게 제공하기 위해 한국관광공사 TourAPI를 호출하여 다음 정보를 조회합니다.
 
-## 검색 성능 개선
+- 관광지 이름
+- 주소
+- 대표 이미지
+- 소개
+- 좌표
 
-- ChromaDB 검색 최적화
-- Batch 처리 개선
-- 캐싱 적용
+---
 
-## 기능 확장
+# Model Performance
 
-- 이미지 + 텍스트 기반 멀티모달 검색
-- 사용자 선호도 기반 추천
-- Google 로그인 기반 개인화 추천
+현재 추천 시스템은 다음 과정을 수행합니다.
+
+- DINOv3 이미지 특징 추출
+- ChromaDB 벡터 검색
+- Top-K 유사 관광지 검색
+- TourAPI 상세 정보 조회
+
+---
+
+# Current Limitations
+
+현재 추천은 이미지 유사도만 사용합니다.
+
+다음 기능은 향후 추가 예정입니다.
+
+- 텍스트 기반 검색
+- 이미지 + 텍스트 Ensemble Search
+- 사용자 선호도 반영
+- 추천 결과 재정렬(Reranking)
+
+---
+
+# Future Improvements
+
+향후 모델 개선 계획
+
+- CLIP 기반 Text Embedding 추가
+- Multi-modal Retrieval
+- Hybrid Search
+- Ensemble Ranking
+- Personalized Recommendation
+
+---
+
+# Model Summary
+
+| Component | Description |
+|----------|-------------|
+| DINOv3 | 이미지 임베딩 생성 |
+| ChromaDB | 벡터 데이터베이스 |
+| Similarity Search | 유사 관광지 검색 |
+| TourAPI | 관광지 상세 정보 조회 |
+| FastAPI | 추천 API 제공 |

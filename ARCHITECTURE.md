@@ -1,58 +1,191 @@
-# 시스템 아키텍처
+# Backend Architecture
 
 ## 개요
 
-K-again Backend는 사용자가 업로드한 이미지를 기반으로 관광지를 추천하는 AI 기반 백엔드 서버입니다.
+K-Again Backend는 **Layered Architecture**를 기반으로 설계되었습니다.
 
-FastAPI를 기반으로 REST API를 제공하며, DINOv3 모델을 이용하여 이미지 임베딩을 생성하고 ChromaDB에서 유사한 관광지 이미지를 검색합니다. 검색된 결과는 한국관광공사 TourAPI와 연동하여 관광지의 상세 정보를 반환합니다.
+각 계층은 역할을 분리하여 유지보수성과 확장성을 높였으며, AI 추천 서비스와 인증 서비스를 독립적으로 관리할 수 있도록 구성했습니다.
+
+현재 Backend는 Microsoft Azure Virtual Machine(Ubuntu)에 배포되어 Nginx와 Uvicorn을 통해 운영됩니다.
 
 ---
 
-# 시스템 구성도
+# 시스템 아키텍처
 
 ```text
-                 Android Client
+Android Application
+        │
+ REST API (HTTPS)
+        │
+      Nginx
+        │
+     Uvicorn
+        │
+ FastAPI Backend
+        │
+ ┌──────┼────────┬─────────┐
+ │      │        │         │
+ ▼      ▼        ▼         ▼
+Auth  Search   Place   TourAPI
+Service Service Service
+ │
+ ▼
+Google OAuth
+ │
+ ▼
+JWT
+```
 
-                        │
-                        ▼
+---
 
-               FastAPI Backend
-        ┌──────────────────────────┐
-        │        API 계층          │
-        │                          │
-        │  /search                 │
-        │  /places/{contentId}     │
-        └─────────────┬────────────┘
-                      │
-                      ▼
+# Layered Architecture
 
-        ┌──────────────────────────┐
-        │      서비스 계층         │
-        │                          │
-        │ SearchService            │
-        │ PlaceService             │
-        │ ChromaService            │
-        └─────────────┬────────────┘
-                      │
-      ┌───────────────┴───────────────┐
-      ▼                               ▼
+## API Layer
 
- DINOv3 이미지 임베딩 생성        ChromaDB 검색
+사용자의 HTTP 요청을 처리하는 계층입니다.
 
-      │                               │
-      ▼                               ▼
+역할
 
- 이미지 특징 벡터 생성          유사 이미지 검색
+- Request 검증
+- Response 반환
+- Service 호출
 
-      └───────────────┬───────────────┘
-                      ▼
+구성
 
-            한국관광공사 TourAPI
+```
+app/api/
+```
 
-                      │
-                      ▼
+---
 
-              관광지 정보 반환
+## Service Layer
+
+비즈니스 로직을 수행하는 계층입니다.
+
+역할
+
+- 이미지 검색
+- 관광지 추천
+- TourAPI 호출
+- Google 로그인
+- JWT 발급
+
+구성
+
+```
+app/services/
+```
+
+---
+
+## Database Layer
+
+데이터 저장소를 관리하는 계층입니다.
+
+역할
+
+- 사용자 정보 관리
+- ChromaDB 검색
+- SQLAlchemy ORM
+
+구성
+
+```
+app/db/
+```
+
+---
+
+## Model Layer
+
+데이터 모델을 정의합니다.
+
+역할
+
+- SQLAlchemy Model
+- Pydantic Schema
+
+구성
+
+```
+app/models/
+```
+
+---
+
+## Core Layer
+
+프로젝트 전역 설정을 관리합니다.
+
+역할
+
+- 환경 변수
+- JWT 설정
+- FastAPI 초기화
+
+구성
+
+```
+app/core/
+```
+
+---
+
+# Authentication Architecture
+
+Google OAuth 로그인 과정을 담당합니다.
+
+```text
+Android
+    │
+Google Login
+    │
+Google ID Token
+    │
+FastAPI
+    │
+GoogleService
+    │
+ID Token 검증
+    │
+AuthService
+    │
+회원 조회
+ ├───────────────┐
+ │               │
+있음          없음
+ │               │
+로그인      회원가입
+ │               │
+ └──────┬────────┘
+        │
+     JWT 발급
+        │
+ Android
+```
+
+---
+
+# Recommendation Flow
+
+```text
+Image Upload
+      │
+      ▼
+DINOv3
+      │
+Image Embedding
+      │
+      ▼
+ChromaDB
+      │
+Similarity Search
+      │
+      ▼
+TourAPI
+      │
+      ▼
+Recommendation Response
 ```
 
 ---
@@ -60,161 +193,69 @@ FastAPI를 기반으로 REST API를 제공하며, DINOv3 모델을 이용하여 
 # 프로젝트 구조
 
 ```text
-backend/
+app
+├── api/
+│   ├── auth.py
+│   ├── search.py
+│   └── place.py
 │
-├── app/
-│   ├── api/
-│   │   ├── search.py
-│   │   ├── place.py
-│   │   └── startup.py
-│   │
-│   ├── services/
-│   │   ├── search_service.py
-│   │   ├── place_service.py
-│   │   ├── chroma_service.py
-│   │   └── model_service.py
-│   │
-│   ├── db/
-│   │   └── chroma.py
-│   │
-│   ├── core/
-│   ├── models/
-│   └── main.py
+├── services/
+│   ├── auth_service.py
+│   ├── google_service.py
+│   ├── recommendation_service.py
+│   └── place_service.py
 │
-├── dataset/
-├── Tourism_VectorDB/
-└── requirements.txt
+├── auth/
+│   └── jwt.py
+│
+├── models/
+├── db/
+├── core/
+├── utils/
+└── main.py
 ```
 
 ---
 
-# 이미지 검색 처리 과정
+# Deployment Architecture
 
-사용자가 이미지를 업로드하면 다음 순서로 추천이 진행됩니다.
+운영 서버는 Microsoft Azure Virtual Machine(Ubuntu)에 배포되어 있습니다.
 
 ```text
-사용자 이미지
-
-      │
-
-      ▼
-
-POST /search
-
-      │
-
-      ▼
-
-SearchService
-
-      │
-
-      ▼
-
-DINOv3
-
-      │
-
-      ▼
-
-이미지 임베딩 생성
-
-      │
-
-      ▼
-
-ChromaDB 유사도 검색
-
-      │
-
-      ▼
-
-contentId 추출
-
-      │
-
-      ▼
-
-TourAPI 상세 정보 조회
-
-      │
-
-      ▼
-
-추천 결과 반환
+Internet
+    │
+Nginx
+    │
+Uvicorn
+    │
+FastAPI
+    │
+├── Google OAuth
+├── Recommendation
+├── ChromaDB
+└── TourAPI
 ```
 
----
+### 구성 요소
 
-# 관광지 상세 조회 과정
-
-```text
-GET /places/{contentId}
-
-        │
-
-        ▼
-
-PlaceService
-
-        │
-
-        ▼
-
-TourAPI
-
-        │
-
-        ▼
-
-관광지 상세 정보 반환
-```
+- **Microsoft Azure Virtual Machine (Ubuntu)**
+- **Nginx** : Reverse Proxy
+- **Uvicorn** : ASGI Server
+- **FastAPI** : Backend Framework
+- **ChromaDB** : 벡터 데이터베이스
+- **Google OAuth** : 사용자 인증
+- **TourAPI** : 관광 데이터 제공
 
 ---
 
-# 서버 시작 과정
+# Architecture Summary
 
-서버가 실행되면 다음 순서로 초기화됩니다.
-
-1. 환경 변수 및 설정을 불러옵니다.
-2. ChromaDB를 초기화합니다.
-3. DINOv3 모델을 메모리에 로드합니다.
-4. API Router를 등록합니다.
-5. 클라이언트 요청을 대기합니다.
-
----
-
-# 주요 구성 요소
-
-| 구성 요소 | 역할 |
-|------------|------|
-| FastAPI | REST API 서버 |
-| DINOv3 | 이미지 특징 벡터 생성 |
-| ChromaDB | 이미지 임베딩 저장 및 유사도 검색 |
-| TourAPI | 관광지 상세 정보 조회 |
-| SearchService | 이미지 검색 서비스 |
-| PlaceService | 관광지 상세 정보 서비스 |
-
----
-
-# 향후 개발 계획
-
-## 사용자 기능
-
-- Google OAuth 로그인
-- JWT 기반 사용자 인증
-- 사용자 정보 관리
-
-## 검색 기능 개선
-
-- 메타데이터 기반 검색 범위 축소
-- 검색 결과 재정렬(Re-ranking)
-- 동일 관광지 이미지 결과 통합
-- 이미지 + 텍스트 기반 멀티모달 검색
-
-## 성능 개선
-
-- ChromaDB 검색 성능 최적화
-- 벡터 검색 속도 개선
-- Batch 처리 최적화
-- 검색 결과 캐싱
+| Layer | 역할 |
+|--------|------|
+| API | HTTP 요청 처리 |
+| Service | 비즈니스 로직 |
+| Authentication | Google OAuth 및 JWT |
+| Database | SQLAlchemy, ChromaDB |
+| AI | DINOv3 임베딩 및 벡터 검색 |
+| External API | TourAPI 연동 |
+| Infrastructure | Azure VM + Nginx + Uvicorn |

@@ -7,11 +7,16 @@ from app.core.config import (
     NAVER_REDIRECT_URI,
 )
 
+
 class NaverService:
     USER_INFO_URL = "https://openapi.naver.com/v1/nid/me"
     TOKEN_URL = "https://nid.naver.com/oauth2.0/token"
-    
-    async def get_user_info(self, access_token: str) -> NaverUser:
+
+    async def get_user_info(
+        self,
+        access_token: str,
+    ) -> NaverUser:
+
         headers = {
             "Authorization": f"Bearer {access_token}"
         }
@@ -27,15 +32,17 @@ class NaverService:
         data = response.json()
 
         if data.get("resultcode") != "00":
-            raise ValueError("네이버 사용자 정보를 가져오지 못했습니다.")
+            raise ValueError(
+                "네이버 사용자 정보를 가져오지 못했습니다."
+            )
 
         profile = data["response"]
 
         return NaverUser(
-            naver_id=response["id"],
-            email=response.get("email"),
-            nickname=response["nickname"],
-            profile_image=response.get("profile_image"),
+            naver_id=profile["id"],
+            email=profile.get("email"),
+            nickname=profile["nickname"],
+            profile_image=profile.get("profile_image"),
         )
 
     async def get_access_token(
@@ -43,6 +50,7 @@ class NaverService:
         code: str,
         state: str,
     ) -> str:
+
         params = {
             "grant_type": "authorization_code",
             "client_id": NAVER_CLIENT_ID,
@@ -65,6 +73,8 @@ class NaverService:
         access_token = data.get("access_token")
 
         if access_token is None:
-            raise ValueError("네이버 Access Token 발급에 실패했습니다.")
+            raise ValueError(
+                "네이버 Access Token 발급에 실패했습니다."
+            )
 
         return access_token

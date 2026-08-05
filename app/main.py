@@ -5,6 +5,7 @@ from app.core.startup import startup
 from app.api.search import router as search_router
 from app.api.place import router as place_router
 from app.auth.api.auth import router as auth_router
+from app.api.map import router as map_router
 
 app = FastAPI(
     title="다시 만난 한국 API",
@@ -36,3 +37,7 @@ def root():
     return {
         "message": "Backend AI Server Running"
     }
+
+app.include_router(
+    map_router
+)

@@ -5,7 +5,7 @@ from app.auth.core.jwt import create_access_token
 from app.auth.models.login_response import LoginResponse
 from app.auth.repositories.user_repository import UserRepository
 from app.auth.services.naver_service import NaverService
-
+from app.auth.models.user_response import UserResponse
 
 class AuthService:
     def __init__(self, db: Session):
@@ -29,17 +29,13 @@ class AuthService:
             access_token
         )
 
-        naver_user = await self.naver_service.get_user_info(
-            access_token
-        )
-
-        # 2. DB 조회
+        # 3. DB 조회
         user = self.user_repository.find_by_provider_and_social_id(
             provider="NAVER",
             social_id=naver_user.naver_id,
         )
 
-        # 3. 신규 회원이면 생성
+        # 4. 신규 회원이면 생성
         if user is None:
             user = self.user_repository.create_user(
                 provider="NAVER",
@@ -49,7 +45,7 @@ class AuthService:
                 profile_image=naver_user.profile_image,
             )
 
-        # 4. JWT 생성
+        # 5. JWT 생성
         jwt_token = create_access_token(
             {
                 "user_id": user.id,
@@ -58,7 +54,7 @@ class AuthService:
             }
         )
 
-        # 5. 응답
+        # 6. 응답
         return LoginResponse(
             access_token=jwt_token,
             token_type="Bearer",
@@ -96,4 +92,23 @@ class AuthService:
         return LoginResponse(
             access_token=jwt_token,
             token_type="Bearer",
+        )
+
+    async def get_current_user(
+        self,
+        user_id: int,
+    ) -> UserResponse:
+
+        user = self.user_repository.find_by_id(user_id)
+
+        if user is None:
+            raise ValueError("사용자를 찾을 수 없습니다.")
+
+        return UserResponse(
+            id=user.id,
+            provider=user.provider,
+            social_id=user.social_id,
+            nickname=user.nickname,
+            email=user.email,
+            profile_image=user.profile_image,
         )

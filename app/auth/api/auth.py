@@ -15,6 +15,11 @@ from app.auth.models.google_login_request import (
     GoogleLoginRequest,
 )
 
+from urllib.parse import quote
+
+from fastapi import Header, HTTPException
+from app.auth.core.jwt import verify_token
+
 router = APIRouter(
     prefix="/auth",
     tags=["Authentication"],
@@ -48,14 +53,25 @@ async def login(request: LoginRequest, db: Session = Depends(get_db)):
         request.state,
     )
 
-
-@router.get("/naver/callback", response_model=LoginResponse)
-async def naver_callback(code: str, state: str, db: Session = Depends(get_db)):
+@router.get("/naver/callback")
+async def naver_callback(
+    code: str,
+    state: str,
+    db: Session = Depends(get_db)
+):
     auth_service = AuthService(db)
-    return await auth_service.login_naver(
+
+    login_response = await auth_service.login_naver(
         code,
         state,
     )
+
+    token = quote(login_response.access_token)
+
+    return RedirectResponse(
+        url=f"kagain://login?access_token={token}"
+    )
+
 
 @router.post(
     "/google/login",
@@ -70,3 +86,36 @@ async def google_login(
     return await auth_service.login_google(
         request.id_token,
     )
+
+@router.get("/me")
+async def get_me(
+    authorization: str = Header(...),
+    db: Session = Depends(get_db),
+):
+    if not authorization.startswith("Bearer "):
+        raise HTTPException(
+            status_code=401,
+            detail="유효하지 않은 Authorization 헤더입니다.",
+        )
+
+    token = authorization.replace("Bearer ", "")
+
+    payload = verify_token(token)
+
+    if payload is None:
+        raise HTTPException(
+            status_code=401,
+            detail="유효하지 않은 토큰입니다.",
+        )
+
+    user_id = payload.get("user_id")
+
+    if user_id is None:
+        raise HTTPException(
+            status_code=401,
+            detail="토큰에 사용자 정보가 없습니다.",
+        )
+
+    auth_service = AuthService(db)
+
+    return auth_service.get_current_user(user_id)

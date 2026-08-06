@@ -118,4 +118,4 @@ async def get_me(
 
     auth_service = AuthService(db)
 
-    return auth_service.get_current_user(user_id)
+    return await auth_service.get_current_user(user_id)

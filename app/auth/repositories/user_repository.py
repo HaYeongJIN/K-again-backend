@@ -54,3 +54,20 @@ class UserRepository:
         self.db.refresh(user)
 
         return user
+
+    def update_user(
+        self,
+        user: User,
+        email: str | None,
+        nickname: str,
+        profile_image: str | None,
+    ) -> User:
+
+        user.email = email
+        user.nickname = nickname
+        user.profile_image = profile_image
+
+        self.db.commit()
+        self.db.refresh(user)
+
+        return user

@@ -44,7 +44,15 @@ class AuthService:
                 nickname=naver_user.nickname,
                 profile_image=naver_user.profile_image,
             )
+        else:
 
+            user = self.user_repository.update_user(
+                user=user,
+                email=naver_user.email,
+                nickname=naver_user.nickname,
+                profile_image=naver_user.profile_image,
+            )
+            
         # 5. JWT 생성
         jwt_token = create_access_token(
             {

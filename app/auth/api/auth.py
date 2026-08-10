@@ -14,11 +14,10 @@ from app.auth.services.auth_service import AuthService
 from app.auth.models.google_login_request import (
     GoogleLoginRequest,
 )
-
 from urllib.parse import quote
 
-from fastapi import Header, HTTPException
-from app.auth.core.jwt import verify_token
+from app.auth.dependencies import get_current_user
+from app.auth.models.user_response import UserResponse
 
 router = APIRouter(
     prefix="/auth",
@@ -89,33 +88,6 @@ async def google_login(
 
 @router.get("/me")
 async def get_me(
-    authorization: str = Header(...),
-    db: Session = Depends(get_db),
+    current_user: UserResponse = Depends(get_current_user),
 ):
-    if not authorization.startswith("Bearer "):
-        raise HTTPException(
-            status_code=401,
-            detail="유효하지 않은 Authorization 헤더입니다.",
-        )
-
-    token = authorization.replace("Bearer ", "")
-
-    payload = verify_token(token)
-
-    if payload is None:
-        raise HTTPException(
-            status_code=401,
-            detail="유효하지 않은 토큰입니다.",
-        )
-
-    user_id = payload.get("user_id")
-
-    if user_id is None:
-        raise HTTPException(
-            status_code=401,
-            detail="토큰에 사용자 정보가 없습니다.",
-        )
-
-    auth_service = AuthService(db)
-
-    return await auth_service.get_current_user(user_id)
+    return current_user

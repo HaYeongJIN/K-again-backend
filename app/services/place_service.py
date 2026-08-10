@@ -1,5 +1,6 @@
 import requests
 import re
+import logging
 from fastapi import HTTPException
 from requests.exceptions import RequestException
 
@@ -12,6 +13,8 @@ from app.models.place_response import (
     PlaceDetail,
     PlaceResponse,
 )
+
+logger = logging.getLogger(__name__)
 
 def extract_homepage(text: str | None) -> str:
     if not text:
@@ -41,11 +44,13 @@ def fetch_place_detail(content_id: str) -> PlaceDetail:
             timeout=10
         )
         response.raise_for_status()
-        print("Request URL:", response.request.url)
-        print("Status Code:", response.status_code)
+        logger.info(
+            "TourAPI detail request completed: endpoint=detailCommon2 status_code=%s",
+            response.status_code,
+        )
         
     except RequestException as e:
-        print(f"TourAPI Request Error: {e}")
+        logger.warning("TourAPI detail request failed: %s", type(e).__name__)
         raise HTTPException(
             status_code=503,
             detail="TourAPI 서버에 연결할 수 없습니다."

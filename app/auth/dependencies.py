@@ -1,0 +1,39 @@
+from typing import Annotated
+
+from fastapi import Depends, Header, HTTPException
+from sqlalchemy.orm import Session
+
+from app.auth.core.jwt import verify_token
+from app.auth.core.user_db import get_db
+from app.auth.models.user_response import UserResponse
+from app.auth.services.auth_service import AuthService
+
+
+async def get_current_user(
+    authorization: Annotated[str, Header()],
+    db: Annotated[Session, Depends(get_db)],
+) -> UserResponse:
+    if not authorization.startswith("Bearer "):
+        raise HTTPException(
+            status_code=401,
+            detail="유효하지 않은 Authorization 헤더입니다.",
+        )
+
+    token = authorization.removeprefix("Bearer ")
+    payload = verify_token(token)
+
+    if payload is None:
+        raise HTTPException(
+            status_code=401,
+            detail="유효하지 않은 토큰입니다.",
+        )
+
+    user_id = payload.get("user_id")
+    if user_id is None:
+        raise HTTPException(
+            status_code=401,
+            detail="토큰에 사용자 정보가 없습니다.",
+        )
+
+    auth_service = AuthService(db)
+    return await auth_service.get_current_user(user_id)

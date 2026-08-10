@@ -1,9 +1,14 @@
+import logging
+
 from app.db.chroma import initialize_chroma
 from app.services.embedding_service import initialize_embedding_model
 from app.auth.core.init_db import init_db
 
+logger = logging.getLogger(__name__)
+
+
 def startup():
-    print("========== Server Startup ==========")
+    logger.info("Server startup initiated")
 
     initialize_chroma()
 
@@ -11,4 +16,4 @@ def startup():
 
     init_db()
     
-    print("========== Startup Complete ==========")
+    logger.info("Server startup completed")

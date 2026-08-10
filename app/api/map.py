@@ -1,6 +1,6 @@
 from fastapi import APIRouter, HTTPException
 
-from app.services.map_service import MapService
+from app.services.map_service import MapService, MapServiceError
 
 router = APIRouter(
     prefix="/map",
@@ -27,8 +27,13 @@ def get_directions(
             option=option
         )
 
-    except Exception as e:
+    except MapServiceError as error:
+        raise HTTPException(
+            status_code=error.status_code,
+            detail=error.detail,
+        ) from error
+    except Exception:
         raise HTTPException(
             status_code=500,
-            detail=str(e)
+            detail="경로 조회 중 내부 오류가 발생했습니다.",
         )

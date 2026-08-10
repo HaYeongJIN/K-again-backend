@@ -1,3 +1,5 @@
+import logging
+
 import chromadb
 
 from app.core.config import VECTOR_DB_PATH
@@ -5,6 +7,7 @@ from app.core.config import COLLECTION_NAME
 
 client = None
 collection = None
+logger = logging.getLogger(__name__)
 
 
 def initialize_chroma():
@@ -19,7 +22,7 @@ def initialize_chroma():
         COLLECTION_NAME
     )
 
-    print(f"ChromaDB Connected : {COLLECTION_NAME}")
+    logger.info("ChromaDB collection connected: %s", COLLECTION_NAME)
 
 def get_client():
     return client

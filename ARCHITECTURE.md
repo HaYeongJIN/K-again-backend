@@ -1,16 +1,16 @@
 # Backend Architecture
 
-## 개요
+## 1. 개요
 
-K-Again Backend는 **Layered Architecture**를 기반으로 설계되었습니다.
+K-Again Backend는 **Layered Architecture**를 기반으로 구성된 FastAPI 서버입니다.
 
-각 계층은 역할을 분리하여 유지보수성과 확장성을 높였으며, AI 추천 서비스와 인증 서비스를 독립적으로 관리할 수 있도록 구성했습니다.
+Android 클라이언트의 요청을 API Layer에서 받고, Service Layer에서 비즈니스 로직을 수행합니다. 인증, 이미지 추천, 관광지 상세 조회, 지도 경로 조회를 각각의 기능으로 분리합니다.
 
-현재 Backend는 Microsoft Azure Virtual Machine(Ubuntu)에 배포되어 Nginx와 Uvicorn을 통해 운영됩니다.
+운영 환경에서는 Azure VM(Ubuntu)에서 Uvicorn으로 FastAPI를 실행하고 Nginx를 Reverse Proxy로 사용합니다.
 
 ---
 
-# 시스템 아키텍처
+# 2. 시스템 아키텍처
 
 ```text
 Android Application
@@ -23,239 +23,332 @@ Android Application
         │
  FastAPI Backend
         │
- ┌──────┼────────┬─────────┐
- │      │        │         │
- ▼      ▼        ▼         ▼
-Auth  Search   Place   TourAPI
-Service Service Service
+ ┌──────┼──────────────┬──────────┐
+ │      │              │          │
+ ▼      ▼              ▼          ▼
+Auth  Search         Place       Map
+ │      │              │          │
+ │      ▼              ▼          ▼
+ │   DINOv3         TourAPI    Naver Maps
+ │      │
+ │      ▼
+ │   ChromaDB
  │
  ▼
-Google OAuth
+Google / Naver OAuth
  │
  ▼
 JWT
 ```
 
+FastAPI에는 Search, Place, Authentication, Map Router가 등록되어 있습니다.
+
 ---
 
-# Layered Architecture
+# 3. Layered Architecture
 
 ## API Layer
 
-사용자의 HTTP 요청을 처리하는 계층입니다.
+HTTP 요청과 응답을 담당합니다.
 
-역할
-
-- Request 검증
-- Response 반환
-- Service 호출
-
-구성
-
-```
+```text
 app/api/
+├── search.py
+├── place.py
+└── map.py
 ```
+
+Authentication API는 `app/auth/api/` 아래에 구성되어 있습니다.
 
 ---
 
 ## Service Layer
 
-비즈니스 로직을 수행하는 계층입니다.
+비즈니스 로직을 담당합니다.
 
-역할
-
-- 이미지 검색
-- 관광지 추천
-- TourAPI 호출
-- Google 로그인
-- JWT 발급
-
-구성
-
-```
+```text
 app/services/
+├── embedding_service.py
+├── recommendation_service.py
+├── search_service.py
+├── place_service.py
+└── map_service.py
 ```
+
+추천 흐름은 `recommendation_service`에서 임베딩을 생성하고 `search_service`에서 ChromaDB를 검색하는 구조입니다.
+
+---
+
+## Authentication Layer
+
+OAuth 인증과 JWT 발급/검증을 담당합니다.
+
+```text
+app/auth/
+├── api/
+├── core/
+├── entities/
+├── models/
+├── repositories/
+└── services/
+```
+
+Google과 Naver 로그인을 지원하며 로그인 성공 후 JWT Access Token을 생성합니다.
 
 ---
 
 ## Database Layer
 
-데이터 저장소를 관리하는 계층입니다.
+두 종류의 저장소를 사용합니다.
 
-역할
+- SQLite + SQLAlchemy: 사용자 정보
+- ChromaDB: 관광지 이미지 임베딩
 
-- 사용자 정보 관리
-- ChromaDB 검색
-- SQLAlchemy ORM
-
-구성
-
-```
-app/db/
-```
+ChromaDB는 `PersistentClient`로 연결하고 `tourism_images` collection을 사용합니다.
 
 ---
 
 ## Model Layer
 
-데이터 모델을 정의합니다.
+Pydantic request/response model과 SQLAlchemy Entity를 정의합니다.
 
-역할
-
-- SQLAlchemy Model
-- Pydantic Schema
-
-구성
-
-```
+```text
 app/models/
+app/auth/models/
+app/auth/entities/
 ```
+
+검색 결과는 `SearchResponse` 안에 `SearchResult` 목록으로 반환됩니다.
 
 ---
 
 ## Core Layer
 
-프로젝트 전역 설정을 관리합니다.
-
-역할
-
-- 환경 변수
-- JWT 설정
-- FastAPI 초기화
-
-구성
-
-```
-app/core/
-```
-
----
-
-# Authentication Architecture
-
-Google OAuth 로그인 과정을 담당합니다.
+환경 변수, 상수, 서버 시작 시 초기화 로직을 관리합니다.
 
 ```text
-Android
-    │
-Google Login
-    │
-Google ID Token
-    │
-FastAPI
-    │
-GoogleService
-    │
-ID Token 검증
-    │
-AuthService
-    │
-회원 조회
- ├───────────────┐
- │               │
-있음          없음
- │               │
-로그인      회원가입
- │               │
- └──────┬────────┘
-        │
-     JWT 발급
-        │
- Android
+app/core/
+├── config.py
+└── startup.py
 ```
+
+서버 시작 시 ChromaDB, DINOv3, 사용자 DB를 초기화합니다.
 
 ---
 
-# Recommendation Flow
+# 4. Recommendation Architecture
 
 ```text
 Image Upload
       │
       ▼
-DINOv3
+PIL Image → RGB
       │
-Image Embedding
+      ▼
+AutoImageProcessor
+      │
+      ▼
+DINOv3 Large
+      │
+      ▼
+CLS Token
+      │
+      ▼
+L2 Normalization
+      │
+      ▼
+Embedding
       │
       ▼
 ChromaDB
       │
-Similarity Search
+      ▼
+Top-K Search
       │
       ▼
-TourAPI
+content_id
       │
       ▼
-Recommendation Response
+TourAPI detailCommon2
+      │
+      ▼
+SearchResponse
+```
+
+현재 DINOv3 모델은 `facebook/dinov3-vitl16-pretrain-lvd1689m`을 사용하며 `outputs.last_hidden_state[:, 0]`의 CLS token을 임베딩으로 사용한 뒤 L2 normalization을 적용합니다.
+
+현재 검색 개수는 `TOP_K = 5`입니다.
+
+---
+
+# 5. Authentication Architecture
+
+## Google
+
+```text
+Android
+   │
+Google Login
+   │
+Google ID Token
+   │
+POST /auth/google/login
+   │
+GoogleService
+   │
+ID Token Verification
+   │
+AuthService
+   │
+UserRepository
+   │
+JWT Access Token
+   │
+Android
+```
+
+## Naver
+
+```text
+Client
+   │
+GET /auth/naver/login
+   │
+Naver Authorization
+   │
+GET /auth/naver/callback
+   │
+Naver Access Token
+   │
+Naver User Info
+   │
+UserRepository
+   │
+JWT Access Token
+   │
+KAgain Deep Link
+```
+
+현재 인증 Router에는 Google 로그인, Naver 로그인/Callback, JWT 기반 `/auth/me`가 구현되어 있습니다.
+
+---
+
+# 6. Place / External API Architecture
+
+이미지 검색 결과의 `content_id`를 이용해 TourAPI에서 관광지 상세 정보를 조회합니다.
+
+```text
+ChromaDB Search
+      │
+      ▼
+content_id
+      │
+      ▼
+TourAPI detailCommon2
+      │
+      ▼
+title / address / image
+overview / homepage / coordinates
+```
+
+TourAPI 연결 실패는 503, TourAPI 자체 오류는 502, 관광지 미존재는 404로 처리합니다.
+
+지도 경로 조회는 Naver Map Directions API를 사용합니다.
+
+```text
+GET /map/directions
+        │
+        ▼
+MapService
+        │
+        ▼
+Naver Map Directions API
 ```
 
 ---
 
-# 프로젝트 구조
+# 7. 프로젝트 구조
 
 ```text
-app
+app/
 ├── api/
-│   ├── auth.py
 │   ├── search.py
-│   └── place.py
-│
-├── services/
-│   ├── auth_service.py
-│   ├── google_service.py
-│   ├── recommendation_service.py
-│   └── place_service.py
+│   ├── place.py
+│   └── map.py
 │
 ├── auth/
-│   └── jwt.py
+│   ├── api/
+│   │   └── auth.py
+│   ├── core/
+│   ├── entities/
+│   ├── models/
+│   ├── repositories/
+│   └── services/
+│       ├── auth_service.py
+│       ├── google_service.py
+│       └── naver_service.py
+│
+├── core/
+│   ├── config.py
+│   └── startup.py
+│
+├── db/
+│   └── chroma.py
 │
 ├── models/
-├── db/
-├── core/
-├── utils/
+│   ├── place_response.py
+│   └── search_response.py
+│
+├── services/
+│   ├── embedding_service.py
+│   ├── map_service.py
+│   ├── place_service.py
+│   ├── recommendation_service.py
+│   └── search_service.py
+│
 └── main.py
 ```
 
 ---
 
-# Deployment Architecture
-
-운영 서버는 Microsoft Azure Virtual Machine(Ubuntu)에 배포되어 있습니다.
+# 8. Deployment Architecture
 
 ```text
 Internet
-    │
-Nginx
-    │
+   │
+   ▼
+ Nginx
+   │
+   ▼
 Uvicorn
-    │
+   │
+   ▼
 FastAPI
-    │
-├── Google OAuth
-├── Recommendation
-├── ChromaDB
-└── TourAPI
+ ┌─┴───────────────┐
+ │                 │
+ ▼                 ▼
+AI / Vector      External APIs
+Search           ├── TourAPI
+├── DINOv3       └── Naver Maps
+└── ChromaDB
 ```
 
-### 구성 요소
-
-- **Microsoft Azure Virtual Machine (Ubuntu)**
-- **Nginx** : Reverse Proxy
-- **Uvicorn** : ASGI Server
-- **FastAPI** : Backend Framework
-- **ChromaDB** : 벡터 데이터베이스
-- **Google OAuth** : 사용자 인증
-- **TourAPI** : 관광 데이터 제공
+운영 환경은 Microsoft Azure Virtual Machine(Ubuntu)을 기반으로 합니다.
 
 ---
 
-# Architecture Summary
+# 9. Architecture Summary
 
-| Layer | 역할 |
-|--------|------|
-| API | HTTP 요청 처리 |
-| Service | 비즈니스 로직 |
-| Authentication | Google OAuth 및 JWT |
-| Database | SQLAlchemy, ChromaDB |
-| AI | DINOv3 임베딩 및 벡터 검색 |
-| External API | TourAPI 연동 |
-| Infrastructure | Azure VM + Nginx + Uvicorn |
+| 영역 | 구현 |
+|---|---|
+| API | FastAPI Router |
+| Business Logic | Service Layer |
+| Authentication | Google OAuth, Naver OAuth, JWT |
+| User DB | SQLite + SQLAlchemy |
+| Vector DB | ChromaDB PersistentClient |
+| AI | DINOv3 Large |
+| Tourism Data | 한국관광공사 TourAPI |
+| Map | Naver Map Directions API |
+| ASGI Server | Uvicorn |
+| Reverse Proxy | Nginx |
+| Infrastructure | Azure VM (Ubuntu) |

@@ -5,6 +5,7 @@ from app.core.startup import startup
 from app.api.search import router as search_router
 from app.api.place import router as place_router
 from app.auth.api.auth import router as auth_router
+from app.auth.api.user_travel import router as user_travel_router
 from app.api.map import router as map_router
 
 app = FastAPI(
@@ -31,6 +32,7 @@ def on_startup():
 app.include_router(search_router)
 app.include_router(place_router)
 app.include_router(auth_router)
+app.include_router(user_travel_router)
 
 @app.get("/")
 def root():

@@ -19,11 +19,14 @@ def recommend(image: Image.Image):
         place = fetch_place_detail(result.content_id)
 
         result.title = place.title
-        result.address = f"{place.addr1} {place.addr2}".strip()
+        result.address = place.addr1
+        result.address_detail = place.addr2 or None
         result.overview = place.overview
         result.image = place.firstImage or place.firstImage2
         result.homepage = place.homepage
         result.latitude = place.mapY
         result.longitude = place.mapX
+        result.content_type_id = place.contentTypeId
+        result.telephone = place.tel or None
 
     return results

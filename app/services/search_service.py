@@ -1,38 +1,44 @@
+from collections.abc import Iterable
+
 from app.core.config import TOP_K
-from app.db.chroma import get_collection
+from app.db.chroma import get_image_collection, get_text_collection
 from app.models.search_response import SearchResult
 
-def search_similar(embedding: list[float]):
-    """
-    임베딩으로 유사 관광지를 검색한다.
-    """
 
-    collection = get_collection()
+def search_image_similar(embedding: list[float]) -> list[SearchResult]:
+    return _search(get_image_collection(), embedding)
 
-    results = collection.query(
-        query_embeddings=[embedding],
-        n_results=TOP_K,
-        include=[
-            "metadatas",
-            "distances"
-        ]
-    )
 
-    search_results = []
+def search_text_similar(embedding: list[float]) -> list[SearchResult]:
+    return _search(get_text_collection(), embedding)
 
-    metadatas = results["metadatas"][0]
-    distances = results["distances"][0]
-    ids = results["ids"][0]
 
-    for i in range(len(ids)):
-        search_results.append(
-        SearchResult(
-            rank=i + 1,
-            content_id=ids[i],
-            title=metadatas[i]["title"],
-            address=metadatas[i]["addr1"],
-            distance=distances[i]
-        )
-    )
+def merge_ranked_results(*rankings: Iterable[SearchResult]) -> list[SearchResult]:
+    merged: dict[str, SearchResult] = {}
+    scores: dict[str, float] = {}
+    for ranking in rankings:
+        for result in ranking:
+            score = 1.0 / (result.rank + 1)
+            if result.content_id not in scores or score > scores[result.content_id]:
+                scores[result.content_id] = score
+                merged[result.content_id] = result
+    ordered = sorted(merged.values(), key=lambda result: (-scores[result.content_id], result.distance))[:TOP_K]
+    return [result.model_copy(update={"rank": index}) for index, result in enumerate(ordered, start=1)]
 
-    return search_results
+
+def _search(collection, embedding: list[float]) -> list[SearchResult]:
+    results = collection.query(query_embeddings=[embedding], n_results=TOP_K * 3, include=["metadatas", "distances"])
+    unique: dict[str, SearchResult] = {}
+    for identifier, metadata, distance in zip(results["ids"][0], results["metadatas"][0], results["distances"][0]):
+        content_id = str(metadata.get("contentId") or identifier.split("_")[0])
+        if content_id not in unique:
+            unique[content_id] = SearchResult(
+                rank=len(unique) + 1,
+                content_id=content_id,
+                title=metadata.get("title", ""),
+                address=metadata.get("addr1", ""),
+                distance=float(distance),
+            )
+        if len(unique) == TOP_K:
+            break
+    return list(unique.values())

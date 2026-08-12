@@ -1,23 +1,23 @@
 from PIL import Image
 
-from app.services.embedding_service import create_embedding
+from app.services.embedding_service import create_image_embedding, create_text_embedding
 from app.services.place_service import fetch_place_detail
-from app.services.search_service import search_similar
+from app.services.search_service import merge_ranked_results, search_image_similar, search_text_similar
 
 
-def recommend(image: Image.Image):
-    """
-    이미지를 입력받아
-    추천 결과를 반환한다.
-    """
+def recommend(image: Image.Image | None = None, text: str | None = None):
+    if image is None and not (text and text.strip()):
+        raise ValueError("Provide an image, text, or both.")
 
-    embedding = create_embedding(image)
+    rankings = []
+    if image is not None:
+        rankings.append(search_image_similar(create_image_embedding(image)))
+    if text and text.strip():
+        rankings.append(search_text_similar(create_text_embedding(text)))
 
-    results = search_similar(embedding)
-
+    results = merge_ranked_results(*rankings)
     for result in results:
         place = fetch_place_detail(result.content_id)
-
         result.title = place.title
         result.address = place.addr1
         result.address_detail = place.addr2 or None
@@ -28,5 +28,4 @@ def recommend(image: Image.Image):
         result.longitude = place.mapX
         result.content_type_id = place.contentTypeId
         result.telephone = place.tel or None
-
     return results

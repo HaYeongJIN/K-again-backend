@@ -4,9 +4,11 @@ from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
 
-VECTOR_DB_PATH = BASE_DIR / "Tourism_VectorDB"
+VECTOR_DB_PATH = BASE_DIR / "Tourism_VectorDB_SIGLIP2"
 
-COLLECTION_NAME = "tourism_images"
+IMAGE_COLLECTION_NAME = "image"
+TEXT_COLLECTION_NAME = "text"
+SIGLIP2_MODEL_NAME = os.getenv("SIGLIP2_MODEL_NAME", "google/siglip2-base-patch16-224")
 
 TOP_K = 5
 

@@ -21,7 +21,7 @@ class EmbeddingModelNotInitializedError(RuntimeError):
 def create_image_embedding(image: Image.Image) -> list[float]:
     inputs = get_processor()(images=image, return_tensors="pt").to(DEVICE)
     with torch.no_grad():
-        embedding = get_model().get_image_features(**inputs)
+        embedding = _feature_tensor(get_model().get_image_features(**inputs))
     return _normalized_list(embedding)
 
 
@@ -31,12 +31,22 @@ def create_text_embedding(text: str) -> list[float]:
         raise ValueError("Search text must not be blank.")
     inputs = get_processor()(text=[normalized], padding="max_length", truncation=True, return_tensors="pt").to(DEVICE)
     with torch.no_grad():
-        embedding = get_model().get_text_features(**inputs)
+        embedding = _feature_tensor(get_model().get_text_features(**inputs))
     return _normalized_list(embedding)
 
 
 def _normalized_list(embedding: torch.Tensor) -> list[float]:
     return F.normalize(embedding, p=2, dim=1).squeeze(0).cpu().tolist()
+
+
+def _feature_tensor(features) -> torch.Tensor:
+    """Accept both tensor and ModelOutput return values across Transformers versions."""
+    if isinstance(features, torch.Tensor):
+        return features
+    pooled = getattr(features, "pooler_output", None)
+    if isinstance(pooled, torch.Tensor):
+        return pooled
+    raise TypeError("SigLIP2 did not return a pooled feature tensor.")
 
 
 def initialize_embedding_model():

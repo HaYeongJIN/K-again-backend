@@ -5,7 +5,6 @@ from app.services.place_service import fetch_place_detail
 from app.services.search_service import (
     merge_ranked_results,
     search_image_similar,
-    search_image_to_text_similar,
     search_text_similar,
 )
 
@@ -18,7 +17,6 @@ def recommend(image: Image.Image | None = None, text: str | None = None):
     if image is not None:
         image_embedding = create_image_embedding(image)
         rankings.append(search_image_similar(image_embedding))
-        rankings.append(search_image_to_text_similar(image_embedding))
     if text and text.strip():
         rankings.append(search_text_similar(create_text_embedding(text)))
 

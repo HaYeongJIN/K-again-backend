@@ -13,17 +13,6 @@ def search_text_similar(embedding: list[float]) -> list[SearchResult]:
     return _search(get_text_collection(), embedding)
 
 
-def search_image_to_text_similar(embedding: list[float]) -> list[SearchResult]:
-    """Search place descriptions using an image embedding.
-
-    SigLIP2 encodes images and text into the same representation space.  The
-    text collection contains place descriptions and keywords, which provide
-    scene-level signals (for example, forest, coast, or seasonal atmosphere)
-    that may be absent from a landmark-focused image match.
-    """
-    return _search(get_text_collection(), embedding)
-
-
 def merge_ranked_results(*rankings: Iterable[SearchResult]) -> list[SearchResult]:
     merged: dict[str, SearchResult] = {}
     scores: dict[str, float] = {}

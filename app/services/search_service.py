@@ -13,14 +13,25 @@ def search_text_similar(embedding: list[float]) -> list[SearchResult]:
     return _search(get_text_collection(), embedding)
 
 
+def search_image_to_text_similar(embedding: list[float]) -> list[SearchResult]:
+    """Search place descriptions using an image embedding.
+
+    SigLIP2 encodes images and text into the same representation space.  The
+    text collection contains place descriptions and keywords, which provide
+    scene-level signals (for example, forest, coast, or seasonal atmosphere)
+    that may be absent from a landmark-focused image match.
+    """
+    return _search(get_text_collection(), embedding)
+
+
 def merge_ranked_results(*rankings: Iterable[SearchResult]) -> list[SearchResult]:
     merged: dict[str, SearchResult] = {}
     scores: dict[str, float] = {}
     for ranking in rankings:
         for result in ranking:
             score = 1.0 / (result.rank + 1)
-            if result.content_id not in scores or score > scores[result.content_id]:
-                scores[result.content_id] = score
+            scores[result.content_id] = scores.get(result.content_id, 0.0) + score
+            if result.content_id not in merged:
                 merged[result.content_id] = result
     ordered = sorted(merged.values(), key=lambda result: (-scores[result.content_id], result.distance))[:TOP_K]
     return [result.model_copy(update={"rank": index}) for index, result in enumerate(ordered, start=1)]

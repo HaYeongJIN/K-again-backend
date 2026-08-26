@@ -4,13 +4,16 @@ from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
 
-VECTOR_DB_PATH = BASE_DIR / "Tourism_VectorDB_SIGLIP2"
+VECTOR_DB_PATH = BASE_DIR / "Tourism_VectorDB_SIGLIP2_v2_complete"
 
 IMAGE_COLLECTION_NAME = "image"
 TEXT_COLLECTION_NAME = "text"
 SIGLIP2_MODEL_NAME = os.getenv("SIGLIP2_MODEL_NAME", "google/siglip2-base-patch16-224")
 
 TOP_K = 5
+# Retrieve enough individual image vectors before grouping them by tourist spot.
+# A single spot can have many detail images, so TOP_K * 3 is not sufficient.
+SEARCH_CANDIDATE_K = 100
 
 load_dotenv()
 

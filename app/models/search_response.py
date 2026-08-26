@@ -7,6 +7,8 @@ class SearchResult(BaseModel):
     title: str
     address: str
     distance: float
+    # Image collection results retain the matched source-image position.
+    image_index: int | None = None
 
     overview: str | None = None
     image: str | None = None

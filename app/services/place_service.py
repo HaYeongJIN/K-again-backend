@@ -102,6 +102,57 @@ def fetch_place_detail(content_id: str) -> PlaceDetail:
     )
 
 
+def fetch_place_detail_image_urls(content_id: str) -> list[str]:
+    """Return the additional photographs supplied by TourAPI detailImage2."""
+    params = {
+        "serviceKey": TOUR_API_KEY,
+        "MobileOS": "ETC",
+        "MobileApp": "AgainKorea",
+        "_type": "json",
+        "contentId": content_id,
+        "imageYN": "Y",
+        "numOfRows": 100,
+        "pageNo": 1,
+    }
+    try:
+        response = requests.get(
+            f"{TOUR_API_BASE_URL}/detailImage2",
+            params=params,
+            timeout=10,
+        )
+        response.raise_for_status()
+    except RequestException as error:
+        logger.warning("TourAPI detail image request failed: %s", type(error).__name__)
+        raise HTTPException(status_code=503, detail="TourAPI detail images are unavailable.") from error
+
+    data = response.json()
+    header = data.get("response", {}).get("header", {})
+    if header.get("resultCode") != "0000":
+        raise HTTPException(status_code=502, detail=header.get("resultMsg", "TourAPI request failed."))
+
+    items = data.get("response", {}).get("body", {}).get("items", {}).get("item") or []
+    if isinstance(items, dict):
+        items = [items]
+    return [
+        image_url
+        for item in items
+        if isinstance(item, dict)
+        for image_url in [item.get("originimgurl") or item.get("smallimageurl")]
+        if image_url
+    ]
+
+
+def fetch_place_search_image_urls(content_id: str) -> list[str]:
+    """Rebuild the representative-plus-detailImage2 order used for image vectors."""
+    place = fetch_place_detail(content_id)
+    image_urls = [place.firstImage, place.firstImage2, *fetch_place_detail_image_urls(content_id)]
+    unique_urls: list[str] = []
+    for image_url in image_urls:
+        if image_url and image_url not in unique_urls:
+            unique_urls.append(image_url)
+    return unique_urls
+
+
 def get_place_detail(content_id: str):
     place = fetch_place_detail(content_id)
 

@@ -31,6 +31,7 @@ Backend는 Android 클라이언트와 AI/외부 데이터 사이의 REST API 계
 - 이미지 검색 `POST /search`
 - 검색 결과별 TourAPI `detailCommon2` 조회
 - 관광지 상세 `GET /places/{content_id}`
+- 웹용 장소 일괄 조회·상세 보강·주변 장소 API
 - Naver Map Directions `GET /map/directions`
 - Google OAuth 로그인
 - Naver OAuth 로그인 및 callback
@@ -44,14 +45,14 @@ Backend는 Android 클라이언트와 AI/외부 데이터 사이의 REST API 계
 - 텍스트 검색
 - Image + Text Ensemble Search
 - 검색 결과 재정렬(Reranking)
-- 주변 관광지/음식점/편의시설 API
 - 카카오 로그인
 - Docker 배포
 - Refresh Token
 - 권한(Role) 관리
 - 성능 최적화
 
-> 현재 `/places/{content_id}/nearby`, `/restaurants`, `/convenience`는 문서상 목표 기능이 아니라 실제 Router 구현이 완료된 상태인지 별도로 확인해야 합니다. 현재 코드 기준으로 구현된 Place API는 관광지 상세 조회입니다.
+> 웹 장소 API는 `POST /places/batch`, `GET /places/{content_id}/detail`,
+> `GET /places/{content_id}/nearby`로 제공되며, TourAPI 키는 백엔드에만 보관합니다.
 
 ## 3. 시스템 구조
 

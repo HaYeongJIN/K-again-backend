@@ -20,9 +20,10 @@ class AuthService:
         self.naver_service = NaverService()
         self.google_service = GoogleService()
 
-    def create_naver_login_state(self) -> str:
+    def create_naver_login_state(self, client: str = "android") -> str:
         return self.auth_transactions.issue_naver_state(
             expires_in_seconds=NAVER_OAUTH_STATE_EXPIRE_SECONDS,
+            client=client,
         )
 
     async def complete_naver_oauth(self, code: str, state: str) -> str:

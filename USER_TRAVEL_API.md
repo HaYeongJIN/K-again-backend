@@ -1,9 +1,9 @@
 # User Travel Data API
 
-All endpoints require `Authorization: Bearer <ACCESS_TOKEN>` and operate only on the
-authenticated user's records. The database stores TourAPI `content_id` references and
-user-owned metadata only; Android continues to obtain place details and coordinates through
-its existing TourAPI layer.
+All endpoints require authentication and operate only on the authenticated user's records.
+Android sends `Authorization: Bearer <ACCESS_TOKEN>`; the web client uses the HttpOnly
+`kagain_session` cookie. The database stores TourAPI `content_id` references and user-owned
+metadata only; clients obtain place details and coordinates through the place API.
 
 | Method | Endpoint | Purpose |
 |---|---|---|

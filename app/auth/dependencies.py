@@ -1,6 +1,6 @@
 from typing import Annotated
 
-from fastapi import Depends, Header, HTTPException
+from fastapi import Cookie, Depends, Header, HTTPException
 from sqlalchemy.orm import Session
 
 from app.auth.core.jwt import verify_token
@@ -10,16 +10,20 @@ from app.auth.services.auth_service import AuthService
 
 
 async def get_current_user(
-    authorization: Annotated[str, Header()],
     db: Annotated[Session, Depends(get_db)],
+    authorization: Annotated[str | None, Header()] = None,
+    session: Annotated[str | None, Cookie(alias="kagain_session")] = None,
 ) -> UserResponse:
-    if not authorization.startswith("Bearer "):
+    if authorization is not None and authorization.startswith("Bearer "):
+        token = authorization.removeprefix("Bearer ")
+    elif session:
+        token = session
+    else:
         raise HTTPException(
             status_code=401,
             detail="유효하지 않은 Authorization 헤더입니다.",
         )
 
-    token = authorization.removeprefix("Bearer ")
     payload = verify_token(token)
 
     if payload is None:

@@ -6,5 +6,5 @@ class UserResponse(BaseModel):
     provider: str
     social_id: str
     nickname: str
-    email: str
+    email: str | None
     profile_image: str | None = None

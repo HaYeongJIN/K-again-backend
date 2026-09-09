@@ -16,7 +16,7 @@ Content-Type
 application/json
 ```
 
-인증이 필요한 API는 Authorization Header에 JWT Access Token을 포함하여 요청합니다.
+인증이 필요한 API는 Android의 Authorization Header 또는 웹의 HttpOnly `kagain_session` 쿠키를 사용합니다.
 
 ```
 Authorization: Bearer <ACCESS_TOKEN>
@@ -115,6 +115,30 @@ Body
 ### Request
 
 ```
+
+## 관광지 상세 일괄 조회
+
+### Request
+
+```
+POST /places/batch
+```
+
+```json
+{
+  "content_ids": ["126508", "2715601"]
+}
+```
+
+최대 10개의 숫자형 content ID를 입력하며, 일부 조회 실패 시 `failedContentIds`에 실패한 ID가 반환됩니다.
+
+## 관광지 상세 보강 조회
+
+```
+GET /places/{content_id}/detail?matched_image_index=0
+```
+
+공통 상세와 추가 이미지·이용 정보를 반환합니다. 선택적 보강 조회가 실패해도 `failedEnrichments`와 함께 공통 상세를 반환합니다.
 GET /places/{contentId}
 ```
 
@@ -154,27 +178,9 @@ GET /places/{contentId}/nearby
 
 | Name | Type | Description |
 |------|------|-------------|
-| radius | int | 검색 반경(m) |
-
----
-
-## 주변 음식점 조회
-
-### Request
-
-```
-GET /places/{contentId}/restaurants
-```
-
----
-
-## 주변 편의시설 조회
-
-### Request
-
-```
-GET /places/{contentId}/convenience
-```
+| category | string | `restaurant`, `amenity`, `attraction` |
+| longitude | float | 선택 장소의 경도 |
+| latitude | float | 선택 장소의 위도 |
 
 ---
 
@@ -227,8 +233,10 @@ Protected API
 | Method | Endpoint | Description |
 |---------|----------|-------------|
 | POST | /auth/google/login | Google 로그인 |
+| POST | /auth/web/google/login | 웹 Google 로그인 및 HttpOnly 세션 발급 |
+| POST | /auth/logout | 웹 세션 종료 |
 | POST | /search | 이미지 기반 관광지 검색 |
 | GET | /places/{contentId} | 관광지 상세 조회 |
+| POST | /places/batch | 관광지 상세 일괄 조회 |
+| GET | /places/{contentId}/detail | 관광지 상세 보강 조회 |
 | GET | /places/{contentId}/nearby | 주변 관광지 조회 |
-| GET | /places/{contentId}/restaurants | 주변 음식점 조회 |
-| GET | /places/{contentId}/convenience | 주변 편의시설 조회 |

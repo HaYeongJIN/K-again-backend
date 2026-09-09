@@ -229,7 +229,8 @@ JWT Access Token
 KAgain Deep Link
 ```
 
-현재 인증 Router에는 Google 로그인, Naver 로그인/Callback, JWT 기반 `/auth/me`가 구현되어 있습니다.
+현재 인증 Router에는 Android용 Bearer JWT 흐름과 웹용 HttpOnly cookie 흐름을 포함한
+Google 로그인, Naver 로그인/Callback, JWT 기반 `/auth/me`, 웹 로그아웃이 구현되어 있습니다.
 
 ---
 
@@ -252,6 +253,8 @@ overview / homepage / coordinates
 ```
 
 TourAPI 연결 실패는 503, TourAPI 자체 오류는 502, 관광지 미존재는 404로 처리합니다.
+웹은 `/places/batch`로 최대 10개 장소를 부분 성공 방식으로 조회하고, 선택한 장소에 대해
+`/places/{content_id}/detail`과 `/places/{content_id}/nearby`를 추가 호출합니다.
 
 지도 경로 조회는 Naver Map Directions API를 사용합니다.
 

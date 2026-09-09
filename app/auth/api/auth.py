@@ -1,11 +1,12 @@
 import os
 from urllib.parse import urlencode
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Response, status
 from fastapi.responses import RedirectResponse
 from sqlalchemy.orm import Session
 
 from app.auth.core.user_db import get_db
+from app.auth.core.jwt import verify_token
 from app.auth.dependencies import get_current_user
 from app.auth.models.google_login_request import GoogleLoginRequest
 from app.auth.models.login_response import LoginResponse
@@ -14,11 +15,15 @@ from app.auth.models.user_response import UserResponse
 from app.auth.services.auth_service import AuthService
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
+WEB_APP_URL = os.getenv("WEB_APP_URL", "http://localhost:5173").rstrip("/")
+WEB_SESSION_COOKIE_SECURE = os.getenv("WEB_SESSION_COOKIE_SECURE", "false").lower() == "true"
 
 
 @router.get("/naver/login")
-async def naver_login(db: Session = Depends(get_db)) -> RedirectResponse:
-    state_value = AuthService(db).create_naver_login_state()
+async def naver_login(client: str = "android", db: Session = Depends(get_db)) -> RedirectResponse:
+    if client not in {"android", "web"}:
+        raise HTTPException(status_code=400, detail="Unsupported login client.")
+    state_value = AuthService(db).create_naver_login_state(client)
     params = {
         "response_type": "code",
         "client_id": os.getenv("NAVER_CLIENT_ID"),
@@ -46,6 +51,10 @@ async def naver_callback(
             detail=str(error),
         ) from error
 
+    if state.startswith("web."):
+        response = RedirectResponse(url=f"{WEB_APP_URL}/auth/callback?status=success")
+        response.set_cookie("kagain_session", (await AuthService(db).exchange_naver_login_code(exchange_code)).access_token, httponly=True, secure=WEB_SESSION_COOKIE_SECURE, samesite="lax", path="/")
+        return response
     callback_url = f"kagain://login?{urlencode({'code': exchange_code})}"
     return RedirectResponse(url=callback_url, status_code=status.HTTP_302_FOUND)
 
@@ -70,6 +79,32 @@ async def google_login(
     db: Session = Depends(get_db),
 ) -> LoginResponse:
     return await AuthService(db).login_google(request.id_token)
+
+
+@router.post("/web/google/login", response_model=UserResponse)
+async def web_google_login(
+    request: GoogleLoginRequest,
+    response: Response,
+    db: Session = Depends(get_db),
+) -> UserResponse:
+    login_response = await AuthService(db).login_google(request.id_token)
+    response.set_cookie(
+        "kagain_session",
+        login_response.access_token,
+        httponly=True,
+        secure=WEB_SESSION_COOKIE_SECURE,
+        samesite="lax",
+        path="/",
+    )
+    payload = verify_token(login_response.access_token)
+    if payload is None or payload.get("user_id") is None:
+        raise HTTPException(status_code=401, detail="유효하지 않은 로그인 토큰입니다.")
+    return await AuthService(db).get_current_user(int(payload["user_id"]))
+
+
+@router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)
+def logout(response: Response) -> None:
+    response.delete_cookie("kagain_session", path="/")
 
 
 @router.get("/me")

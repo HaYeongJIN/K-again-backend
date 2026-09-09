@@ -13,8 +13,8 @@ class AuthTransactionRepository:
     def __init__(self, db: Session):
         self.db = db
 
-    def issue_naver_state(self, expires_in_seconds: int) -> str:
-        state = secrets.token_urlsafe(32)
+    def issue_naver_state(self, expires_in_seconds: int, client: str = "android") -> str:
+        state = f"{client}.{secrets.token_urlsafe(32)}"
         self._delete_expired_states()
         self.db.add(
             NaverOAuthState(

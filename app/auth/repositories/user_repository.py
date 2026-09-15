@@ -1,3 +1,5 @@
+from datetime import datetime
+
 from sqlalchemy.orm import Session
 
 from app.auth.entities.user import User
@@ -70,4 +72,18 @@ class UserRepository:
         self.db.commit()
         self.db.refresh(user)
 
+        return user
+
+    def record_required_consents(
+        self,
+        user: User,
+        consent_version: str,
+    ) -> User:
+        agreed_at = datetime.utcnow()
+        user.consent_version = consent_version
+        user.terms_of_service_agreed_at = agreed_at
+        user.privacy_policy_agreed_at = agreed_at
+
+        self.db.commit()
+        self.db.refresh(user)
         return user

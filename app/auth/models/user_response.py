@@ -8,3 +8,4 @@ class UserResponse(BaseModel):
     nickname: str
     email: str | None
     profile_image: str | None = None
+    requires_consent: bool

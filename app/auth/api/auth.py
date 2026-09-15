@@ -9,6 +9,7 @@ from app.auth.core.user_db import get_db
 from app.auth.core.jwt import verify_token
 from app.auth.dependencies import get_current_user
 from app.auth.models.google_login_request import GoogleLoginRequest
+from app.auth.models.consent_request import ConsentRequest
 from app.auth.models.login_response import LoginResponse
 from app.auth.models.naver_exchange_request import NaverExchangeRequest
 from app.auth.models.user_response import UserResponse
@@ -112,3 +113,19 @@ async def get_me(
     current_user: UserResponse = Depends(get_current_user),
 ) -> UserResponse:
     return current_user
+
+
+@router.post("/consent", response_model=UserResponse)
+async def record_consent(
+    request: ConsentRequest,
+    current_user: UserResponse = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> UserResponse:
+    if not request.agreed_to_terms_of_service or not request.agreed_to_privacy_policy:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Both required consents must be accepted.",
+        )
+    return await AuthService(db).record_required_consents(
+        current_user.id,
+    )

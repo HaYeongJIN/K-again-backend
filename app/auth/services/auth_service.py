@@ -12,6 +12,8 @@ from app.core.config import (
     NAVER_OAUTH_STATE_EXPIRE_SECONDS,
 )
 
+CURRENT_CONSENT_VERSION = "2026-09"
+
 
 class AuthService:
     def __init__(self, db: Session):
@@ -90,6 +92,25 @@ class AuthService:
         if user is None:
             raise ValueError("Authenticated user was not found.")
 
+        return self._to_user_response(user)
+
+    async def record_required_consents(
+        self,
+        user_id: int,
+    ) -> UserResponse:
+        user = self.user_repository.find_by_id(user_id)
+        if user is None:
+            raise ValueError("Authenticated user was not found.")
+
+        return self._to_user_response(
+            self.user_repository.record_required_consents(
+                user,
+                CURRENT_CONSENT_VERSION,
+            ),
+        )
+
+    @staticmethod
+    def _to_user_response(user) -> UserResponse:
         return UserResponse(
             id=user.id,
             provider=user.provider,
@@ -97,6 +118,11 @@ class AuthService:
             nickname=user.nickname,
             email=user.email,
             profile_image=user.profile_image,
+            requires_consent=(
+                user.terms_of_service_agreed_at is None
+                or user.privacy_policy_agreed_at is None
+                or user.consent_version != CURRENT_CONSENT_VERSION
+            ),
         )
 
     @staticmethod

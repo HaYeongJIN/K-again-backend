@@ -118,6 +118,8 @@ def create_search_history(
         return _service(db).create_search_history(
             current_user.id,
             request.result_content_ids,
+            request.query_text,
+            request.query_kind,
         )
     except ValueError as error:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(error)) from error

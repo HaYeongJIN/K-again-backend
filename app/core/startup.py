@@ -10,10 +10,12 @@ logger = logging.getLogger(__name__)
 def startup():
     logger.info("Server startup initiated")
 
+    # Fail before loading large embedding models when a deploy has not yet
+    # applied its SQL migration.
+    init_db()
+
     initialize_chroma()
 
     initialize_embedding_model()
-
-    init_db()
     
     logger.info("Server startup completed")

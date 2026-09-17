@@ -114,10 +114,14 @@ class UserTravelRepository:
         self,
         user_id: int,
         result_content_ids: list[str],
+        query_text: str | None = None,
+        query_kind: str | None = None,
     ) -> SearchHistory:
         history = SearchHistory(
             user_id=user_id,
             result_content_ids_json=json.dumps(result_content_ids),
+            query_text=query_text,
+            query_kind=query_kind,
         )
         self.db.add(history)
         self.db.commit()

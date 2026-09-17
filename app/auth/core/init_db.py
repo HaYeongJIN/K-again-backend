@@ -1,35 +1,26 @@
-from sqlalchemy import inspect, text
+from pathlib import Path
 
-from app.auth.core.user_db import Base, engine
+from alembic.config import Config
+from alembic.runtime.migration import MigrationContext
+from alembic.script import ScriptDirectory
 
-# 엔티티를 import 해야 Base가 User 테이블을 인식합니다.
-from app.auth.entities.user import User  # noqa: F401
-from app.auth.entities.naver_auth_transaction import (  # noqa: F401
-    NaverLoginExchange,
-    NaverOAuthState,
-)
-from app.auth.entities.user_travel import (  # noqa: F401
-    SavedPlace,
-    SearchHistory,
-    VisitedPlace,
-)
+from app.auth.core.user_db import engine
 
 
-def init_db():
-    Base.metadata.create_all(bind=engine)
-    _migrate_user_consent_columns()
+def init_db() -> None:
+    """Refuse to start against a schema that has not been migrated.
 
-
-def _migrate_user_consent_columns() -> None:
-    columns = {column["name"] for column in inspect(engine).get_columns("users")}
-    additions = {
-        "consent_version": "VARCHAR(32)",
-        "terms_of_service_agreed_at": "DATETIME",
-        "privacy_policy_agreed_at": "DATETIME",
-    }
-    with engine.begin() as connection:
-        for name, definition in additions.items():
-            if name not in columns:
-                connection.execute(
-                    text(f"ALTER TABLE users ADD COLUMN {name} {definition}"),
-                )
+    Schema changes are deliberately performed with ``alembic upgrade head``
+    before deployment. Startup must never mutate an operator's database.
+    """
+    project_root = Path(__file__).resolve().parents[3]
+    config = Config(str(project_root / "alembic.ini"))
+    script = ScriptDirectory.from_config(config)
+    expected_revision = script.get_current_head()
+    with engine.connect() as connection:
+        current_revision = MigrationContext.configure(connection).get_current_revision()
+    if current_revision != expected_revision:
+        raise RuntimeError(
+            "Database migration required. Back up the database, then run "
+            "`python -m alembic upgrade head` before starting the server."
+        )

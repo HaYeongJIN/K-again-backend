@@ -66,6 +66,8 @@ class UserTravelService:
         self,
         user_id: int,
         result_content_ids: list[str],
+        query_text: str | None = None,
+        query_kind: str | None = None,
     ) -> SearchHistoryResponse:
         normalized_ids = [self._validated_content_id(content_id) for content_id in result_content_ids]
         if not normalized_ids:
@@ -75,7 +77,12 @@ class UserTravelService:
         if len(set(normalized_ids)) != len(normalized_ids):
             raise ValueError("Search history result content IDs must be unique.")
         return self._history_response(
-            self.repository.create_search_history(user_id, normalized_ids)
+            self.repository.create_search_history(
+                user_id,
+                normalized_ids,
+                query_text,
+                query_kind,
+            )
         )
 
     def delete_search_histories(self, user_id: int) -> None:
@@ -107,4 +114,6 @@ class UserTravelService:
             id=history.id,
             result_content_ids=json.loads(history.result_content_ids_json),
             created_at=history.created_at,
+            query_text=history.query_text,
+            query_kind=history.query_kind,
         )

@@ -41,3 +41,22 @@ async def get_current_user(
 
     auth_service = AuthService(db)
     return await auth_service.get_current_user(user_id)
+
+
+async def get_optional_current_user(
+    db: Annotated[Session, Depends(get_db)],
+    authorization: Annotated[str | None, Header()] = None,
+    session: Annotated[str | None, Cookie(alias="kagain_session")] = None,
+) -> UserResponse | None:
+    """Return the viewer when authenticated; public endpoints allow guests."""
+    if authorization is not None and authorization.startswith("Bearer "):
+        token = authorization.removeprefix("Bearer ")
+    elif session:
+        token = session
+    else:
+        return None
+    payload = verify_token(token)
+    user_id = payload.get("user_id") if payload else None
+    if user_id is None:
+        raise HTTPException(status_code=401, detail="Invalid access token.")
+    return await AuthService(db).get_current_user(user_id)

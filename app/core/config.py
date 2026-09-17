@@ -17,6 +17,10 @@ SEARCH_CANDIDATE_K = 100
 
 load_dotenv()
 
+# User/account data is stored separately from the vector database. Keeping the
+# URL configurable supports SQLite in development and managed SQL in deploys.
+DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./user.db")
+
 # Tour API
 TOUR_API_KEY = os.getenv("TOUR_API_KEY")
 TOUR_API_BASE_URL = os.getenv("TOUR_API_BASE_URL")

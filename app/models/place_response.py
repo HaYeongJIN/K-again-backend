@@ -62,7 +62,7 @@ class NearbyPlace(BaseModel):
     imageUrl: str | None = None
     longitude: float
     latitude: float
-    category: Literal["restaurant", "amenity", "attraction"]
+    category: Literal["restaurant", "amenity", "attraction", "culture"]
     telephone: str | None = None
     distanceMeters: int | None = None
 

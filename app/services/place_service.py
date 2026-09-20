@@ -275,7 +275,12 @@ def get_nearby_places(
     longitude: float,
     latitude: float,
 ) -> NearbyPlacesResponse:
-    category_types = {"restaurant": "39", "amenity": "38", "attraction": "12"}
+    category_types = {
+        "restaurant": "39",
+        "amenity": "38",
+        "attraction": "12",
+        "culture": "14",
+    }
     if category not in category_types:
         raise HTTPException(status_code=400, detail="Unsupported nearby category.")
     params = {

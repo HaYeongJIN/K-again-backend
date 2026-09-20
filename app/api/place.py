@@ -33,7 +33,7 @@ def get_enriched_place(
 @router.get("/{content_id}/nearby", response_model=NearbyPlacesResponse)
 def get_nearby_place_list(
     content_id: str,
-    category: str = Query(pattern="^(restaurant|amenity|attraction)$"),
+    category: str = Query(pattern="^(restaurant|amenity|attraction|culture)$"),
     longitude: float = Query(ge=-180, le=180),
     latitude: float = Query(ge=-90, le=90),
 ) -> NearbyPlacesResponse:
